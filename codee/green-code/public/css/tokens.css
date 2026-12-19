@@ -1,0 +1,57 @@
+/* GREEN CODE — tokens de design. Cada verde tem uma função (veja o comentário). */
+:root {
+  /* Verde-escuro: fundo principal e barra de navegação */
+  --g-950: #05140d;
+  --g-900: #0a2016;
+  --g-850: #0e2b1d;
+  /* Superfícies dos cartões (verdes médios, para dar profundidade) */
+  --g-800: #143a28;
+  --g-700: #1c4d36;
+  --g-600: #256a47;
+  /* Verde-musgo: detalhes e divisórias */
+  --moss-600: #4f6f3c;
+  --moss-500: #6a8a4e;
+  --line: rgba(106, 138, 78, 0.38);
+  --line-soft: rgba(106, 138, 78, 0.2);
+  /* Verde-esmeralda: destaque */
+  --emerald-500: #19b36b;
+  --emerald-400: #2fd187;
+  --emerald-300: #6fe5ae;
+  /* Verde-limão: botões e progresso */
+  --lime-500: #9bd321;
+  --lime-400: #b8f23a;
+  --lime-300: #d0f873;
+  /* Verde-claro: cartões claros e elementos secundários */
+  --mint-200: #cfeabd;
+  --mint-100: #e4f5da;
+  /* Branco esverdeado: texto e superfícies claras */
+  --text: #eef9e8;
+  --text-dim: #a9c7a6;
+  --ink: #0a2016;
+  --ink-dim: #31523c;
+
+  /* Estados */
+  --missed: #d9695e;
+  --missed-bg: rgba(217, 105, 94, 0.16);
+  --unlogged: #3b4d42;
+
+  /* Produtividade (calendário e mapa de calor): do vazio ao máximo */
+  --tone-0: #153a29;
+  --tone-1: #1f5d3b;
+  --tone-2: #2b8450;
+  --tone-3: #45c277;
+  --tone-4: #b8f23a;
+
+  --font-display: 'Pixelify Sans', 'Courier New', monospace;
+  --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-code: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --shadow-1: 0 2px 6px rgba(0, 0, 0, 0.18), 0 8px 24px rgba(0, 0, 0, 0.22);
+  --shadow-2: 0 4px 10px rgba(0, 0, 0, 0.25), 0 16px 40px rgba(0, 0, 0, 0.32);
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --container: 1120px;
+  --gutter: clamp(16px, 4vw, 32px);
+}
