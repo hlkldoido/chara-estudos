@@ -29,7 +29,7 @@ const env = process.env;
 
 export const config = {
   port: Number(env.PORT) || 3000,
-  host: env.HOST || '127.0.0.1',
+  host: env.HOST || '0.0.0.0',
   databaseUrl: (env.DATABASE_URL || '').trim(),
   publicDir: path.join(ROOT, 'public'),
   ai: {
