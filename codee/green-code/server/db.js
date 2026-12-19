@@ -1,7 +1,6 @@
-// Banco de dados SQLite (módulo nativo do Node — não precisa instalar nada).
-import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+// PostgreSQL no Supabase. O frontend permanece independente do banco.
+import pg from 'pg';
+const { Pool } = pg;
 
 export const DEFAULT_GOALS = [
   { key: 'javascript', name: 'JavaScript', icon: 'js', position: 1 },
@@ -10,61 +9,65 @@ export const DEFAULT_GOALS = [
   { key: 'css', name: 'CSS', icon: 'css', position: 4 },
 ];
 
-export function openDb(file) {
-  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
-  const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
-  migrate(db);
-  return db;
+export async function openDb(connectionString) {
+  if (!connectionString) throw new Error('DATABASE_URL não configurada. Adicione a conexão do Supabase nas variáveis do Render.');
+  const pool = new Pool({
+    connectionString,
+    ssl: { rejectUnauthorized: false },
+    max: 5,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 15000,
+  });
+  await pool.query('SELECT 1');
+  await migrate(pool);
+  return pool;
 }
 
-function migrate(db) {
-  db.exec(`
+async function migrate(db) {
+  await db.query(`
     CREATE TABLE IF NOT EXISTS goals (
-      id        INTEGER PRIMARY KEY AUTOINCREMENT,
-      key       TEXT NOT NULL UNIQUE,
-      name      TEXT NOT NULL,
-      icon      TEXT NOT NULL,
-      progress  INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
-      position  INTEGER NOT NULL DEFAULT 0,
-      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      id BIGSERIAL PRIMARY KEY,
+      key TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      icon TEXT NOT NULL,
+      progress INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
+      position INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-
-    -- Um registro por dia (a data é a chave): "YYYY-MM-DD".
     CREATE TABLE IF NOT EXISTS logs (
-      date      TEXT PRIMARY KEY,
-      studied   INTEGER NOT NULL CHECK (studied IN (0, 1)),
-      language  TEXT,
-      minutes   INTEGER NOT NULL DEFAULT 0 CHECK (minutes BETWEEN 0 AND 1440),
-      notes     TEXT NOT NULL DEFAULT '',
-      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      date TEXT PRIMARY KEY,
+      studied SMALLINT NOT NULL CHECK (studied IN (0, 1)),
+      language TEXT,
+      minutes INTEGER NOT NULL DEFAULT 0 CHECK (minutes BETWEEN 0 AND 1440),
+      notes TEXT NOT NULL DEFAULT '',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-
     CREATE TABLE IF NOT EXISTS projects (
-      id           INTEGER PRIMARY KEY AUTOINCREMENT,
-      name         TEXT NOT NULL,
-      description  TEXT NOT NULL DEFAULT '',
-      language     TEXT NOT NULL DEFAULT '',
-      github_url   TEXT NOT NULL DEFAULT '',
-      code         TEXT NOT NULL DEFAULT '',
-      status       TEXT NOT NULL DEFAULT 'em_andamento',
-      evaluation   TEXT,               -- JSON devolvido pela IA
-      evaluated_at TEXT,
-      eval_model   TEXT,
-      created_at   TEXT NOT NULL DEFAULT (datetime('now')),
-      updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+      id BIGSERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      language TEXT NOT NULL DEFAULT '',
+      github_url TEXT NOT NULL DEFAULT '',
+      code TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'em_andamento',
+      evaluation JSONB,
+      evaluated_at TIMESTAMPTZ,
+      eval_model TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-
-    -- Memória geral (nome do usuário, falas recentes da Chara etc.).
     CREATE TABLE IF NOT EXISTS meta (
-      key   TEXT PRIMARY KEY,
+      key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
   `);
-
-  const count = db.prepare('SELECT COUNT(*) AS n FROM goals').get().n;
-  if (count === 0) {
-    const ins = db.prepare('INSERT INTO goals (key, name, icon, position) VALUES (?, ?, ?, ?)');
-    for (const g of DEFAULT_GOALS) ins.run(g.key, g.name, g.icon, g.position);
+  const { rows } = await db.query('SELECT COUNT(*)::int AS n FROM goals');
+  if (rows[0].n === 0) {
+    for (const g of DEFAULT_GOALS) {
+      await db.query(
+        'INSERT INTO goals (key, name, icon, position) VALUES ($1, $2, $3, $4) ON CONFLICT (key) DO NOTHING',
+        [g.key, g.name, g.icon, g.position],
+      );
+    }
   }
 }

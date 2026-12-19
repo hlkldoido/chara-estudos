@@ -102,3 +102,36 @@ A imagem fica em `public/assets/chara.png` (PNG com fundo transparente). Para tr
 - **Mascote flutuante:** a Chara fica sempre na tela. **Arraste** com o mouse ou o dedo; ela lembra onde você a deixou (neste navegador). Com ela focada, as **setas do teclado** também a movem (Shift = passo maior). Um clique simples abre a conversa.
 - **Humor:** o desenho é um só, mas o humor muda o movimento: pula quando está feliz, treme quando está irritada, murcha quando está decepcionada, inclina a cabeça quando está convencida.
 - **Referências a Undertale:** caixas de diálogo com `*`, coração pixelado e "LV" no lugar de "nível".
+
+
+---
+
+## Hospedagem no Render + Supabase (PostgreSQL)
+
+Esta versão mantém todo o frontend original (`public/`) sem alterações visuais. O backend agora usa PostgreSQL via `pg`, compatível com o Supabase.
+
+### Desenvolvimento local
+1. Instale Node.js 22.13 ou superior.
+2. Copie `.env.example` para `.env`.
+3. No `.env`, informe `DATABASE_URL` com a URI **Session pooler** do Supabase (não publique esse arquivo).
+4. Execute `npm install` e depois `npm start`.
+5. Abra `http://localhost:3000`.
+
+### Render
+- Root Directory: `codee/green-code` (se o repositório continuar com essa estrutura)
+- Build Command: `npm install`
+- Start Command: `npm start`
+- Instance Type: Free
+- Environment Variables:
+  - `HOST` = `0.0.0.0`
+  - `DATABASE_URL` = URI Session pooler do Supabase (cole diretamente no painel do Render; nunca no GitHub)
+  - `ANTHROPIC_API_KEY` = opcional; só é necessária para avaliação de projetos por IA.
+
+Na primeira inicialização, o servidor cria automaticamente as tabelas `goals`, `logs`, `projects` e `meta`, além das quatro metas padrão.
+
+### Observações importantes
+- O frontend foi preservado; calendário, metas, projetos, estatísticas e Chara continuam usando as mesmas rotas `/api`.
+- O banco é compartilhado por todos que acessarem o mesmo endereço.
+- Este projeto ainda não possui autenticação. Qualquer pessoa que descobrir o endereço público poderá visualizar e modificar os mesmos dados. Compartilhe o endereço apenas com pessoas de confiança; antes de publicar amplamente, implemente login/proteção.
+- O plano gratuito do Render pode suspender o serviço após inatividade. O banco Supabase mantém os dados independentemente das reinicializações do servidor.
+- `npm test` executa os testes de lógica do frontend. A antiga suíte de API foi escrita para SQLite e precisa ser atualizada para rodar contra um banco PostgreSQL de teste.

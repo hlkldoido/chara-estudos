@@ -1,4 +1,4 @@
-// Servidor HTTP: serve o site (pasta public/) e a API (/api/*). Sem dependências externas.
+// Servidor HTTP: frontend estático + API com PostgreSQL/Supabase.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -137,13 +137,26 @@ export function createServer(db) {
   });
 }
 
-// Só inicia automaticamente quando executado direto (npm start), não ao ser importado pelos testes.
+// Só inicia automaticamente quando executado diretamente (npm start).
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const db = openDb(config.dbFile);
-  createServer(db).listen(config.port, config.host, () => {
-    console.log('\n  ▶ GREEN CODE rodando em  http://localhost:' + config.port);
-    console.log('    Banco de dados:        ' + config.dbFile);
-    console.log('    IA (avaliar projetos): ' + (aiConfigured() ? 'configurada (' + config.ai.model + ')' : 'NÃO configurada — preencha ANTHROPIC_API_KEY no .env'));
-    console.log('    (Ctrl+C para parar)\n');
+  const start = async () => {
+    const db = await openDb(config.databaseUrl);
+    const server = createServer(db);
+    server.listen(config.port, config.host, () => {
+      console.log('\\n  ▶ GREEN CODE disponível na porta ' + config.port);
+      console.log('    Banco de dados: Supabase PostgreSQL');
+      console.log('    IA (avaliar projetos): ' + (aiConfigured() ? 'configurada (' + config.ai.model + ')' : 'não configurada'));
+    });
+    const shutdown = async () => {
+      server.close();
+      await db.end();
+      process.exit(0);
+    };
+    process.on('SIGTERM', shutdown);
+    process.on('SIGINT', shutdown);
+  };
+  start().catch((err) => {
+    console.error('Falha ao iniciar GREEN CODE:', err.message);
+    process.exit(1);
   });
 }

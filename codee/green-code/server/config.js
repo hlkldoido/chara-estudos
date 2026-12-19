@@ -30,7 +30,7 @@ const env = process.env;
 export const config = {
   port: Number(env.PORT) || 3000,
   host: env.HOST || '127.0.0.1',
-  dbFile: path.resolve(ROOT, env.DB_FILE || 'data/greencode.db'),
+  databaseUrl: (env.DATABASE_URL || '').trim(),
   publicDir: path.join(ROOT, 'public'),
   ai: {
     apiKey: (env.ANTHROPIC_API_KEY || '').trim(),
